@@ -64,7 +64,7 @@ public sealed class SetupWizard : Window
         footer.Children.Add(detect);
         var later = MakeButton("Set up later", false);
         later.Margin = new Thickness(8, 0, 0, 0);
-        later.Click += (_, _) => { DialogResult = false; Close(); };
+        later.Click += (_, _) => CompleteLater();
         footer.Children.Add(later);
         var save = MakeButton("Save and continue", true);
         save.Margin = new Thickness(8, 0, 0, 0);
@@ -122,6 +122,14 @@ public sealed class SetupWizard : Window
         status.Text = missing.Count == 0
             ? "Core tools found. Choose an Android ISO now or add one later in Settings."
             : "Not found yet: " + string.Join(", ", missing) + ". Browse to existing files or install them later from Settings.";
+    }
+
+    void CompleteLater()
+    {
+        Config.Current.SetupCompleted = true;
+        Config.Save();
+        DialogResult = false;
+        Close();
     }
 
     void SaveAndClose()
