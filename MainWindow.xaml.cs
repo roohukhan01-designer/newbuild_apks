@@ -8,6 +8,7 @@ public partial class MainWindow : Window
 {
     readonly Dictionary<string, UserControl> pages = new();
     bool closingDone;
+    bool fullScreen;
 
     public MainWindow()
     {
@@ -24,6 +25,15 @@ public partial class MainWindow : Window
         Go("home");
         Log.Write("LiteEmu is ready.");
         foreach (var p in Tools.Problems()) Log.Write("! " + p);
+    }
+
+    void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.F11) return;
+        fullScreen = !fullScreen;
+        WindowStyle = fullScreen ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+        WindowState = fullScreen ? WindowState.Maximized : WindowState.Normal;
+        e.Handled = true;
     }
 
     void Nav_Checked(object sender, RoutedEventArgs e)
