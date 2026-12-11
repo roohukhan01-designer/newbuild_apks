@@ -8,24 +8,34 @@ public static class Adb
     public static bool Ready => File.Exists(Config.Current.AdbPath);
 
     static bool serverStarted;
+    static readonly SemaphoreSlim serverGate = new(1, 1);
+
     static async Task EnsureServer()
     {
-        if (serverStarted) return;
-        serverStarted = true;
+        await serverGate.WaitAsync();
         try
         {
-            var psi = new ProcessStartInfo(Config.Current.AdbPath, "start-server")
-            { UseShellExecute = false, CreateNoWindow = true };
-            using var p = Process.Start(psi);
-            if (p != null) await p.WaitForExitAsync();
+            if (serverStarted) return;
+            var result = await Exec.RunAsync(Config.Current.AdbPath, "start-server", 15000);
+            if (result.StartsWith("Error:", StringComparison.OrdinalIgnoreCase) ||
+                result.Contains("Timeout", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Write("ADB server could not start: " + result);
+                return;
+            }
+            serverStarted = true;
         }
-        catch { }
+        finally
+        {
+            serverGate.Release();
+        }
     }
 
     public static async Task<string> Run(string args, int timeoutMs = 60000)
     {
         if (!Ready) return "ADB not found. Open Settings and press Download ADB.";
         await EnsureServer();
+        if (!serverStarted) return "ADB server did not start. Check the ADB path and try again.";
         return await Exec.RunAsync(Config.Current.AdbPath, args, timeoutMs);
     }
 
@@ -33,11 +43,11 @@ public static class Adb
     {
         var o = await Run("devices", 15000);
         var list = new List<(string Serial, string State)>();
-        foreach (var line in o.Split('\n'))
+        foreach (var line in o.Split('\\n'))
         {
             var t = line.Trim();
             if (t.StartsWith("*") || t.StartsWith("List")) continue;
-            var parts = t.Split(new[] { '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var parts = t.Split(new[] { '\\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 2 && (parts[1] == "device" || parts[1] == "offline" || parts[1] == "unauthorized"))
                 list.Add((parts[0], parts[1]));
         }
@@ -69,7 +79,7 @@ public static class Adb
             if (!Ready) return;
             if (tapProc == null || tapProc.HasExited || tapSerial != serial)
             {
-                try { tapProc?.Kill(); } catch { }
+                try { tapProc?.Kill(true); } catch { }
                 var psi = new ProcessStartInfo(Config.Current.AdbPath, $"-s {serial} shell")
                 {
                     RedirectStandardInput = true,
@@ -86,7 +96,7 @@ public static class Adb
                 tapProc.BeginOutputReadLine();
                 tapProc.BeginErrorReadLine();
             }
-            tapProc.StandardInput.Write($"input tap {x} {y}\n");
+            tapProc.StandardInput.Write($"input tap {x} {y}\\n");
             tapProc.StandardInput.Flush();
         }
         catch (Exception ex) { Log.Write("Tap error: " + ex.Message); }
