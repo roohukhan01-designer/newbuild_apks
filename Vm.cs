@@ -53,8 +53,10 @@ public static class Vm
         var args = BuildArgs(i, mon, install, snap);
         Log.Write("Starting " + i.Name + (snap ? " (fast start from snapshot)" : "") + "...");
 
+        var qemuDirectory = Path.GetDirectoryName(Path.GetFullPath(c.QemuPath));
         var psi = new ProcessStartInfo(c.QemuPath, args)
         {
+            WorkingDirectory = string.IsNullOrWhiteSpace(qemuDirectory) ? Environment.CurrentDirectory : qemuDirectory,
             UseShellExecute = false,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
@@ -71,15 +73,16 @@ public static class Vm
         try
         {
             p.Start();
+            Running[i] = rv;
             p.BeginErrorReadLine();
             p.BeginOutputReadLine();
+            Log.Write("QEMU process started (PID " + p.Id + ").");
         }
         catch (Exception ex)
         {
             Log.Write("Cannot start QEMU: " + ex.Message);
             return;
         }
-        Running[i] = rv;
         if (c.BoostPriority)
         {
             try { p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
