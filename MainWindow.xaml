@@ -4,7 +4,7 @@
         Title="LiteEmu" Width="1120" Height="760" MinWidth="900" MinHeight="600"
         Background="{StaticResource Bg}" FontFamily="Segoe UI" FontSize="13"
         TextElement.Foreground="{StaticResource Text}"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_PreviewKeyDown">
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="210"/>
