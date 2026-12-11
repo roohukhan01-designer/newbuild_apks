@@ -105,6 +105,9 @@ public partial class EmulatorPage : UserControl
 
     void Disconnect()
     {
+        if (client != null && heldBind != null) _ = client.SendPointerAsync(heldBind.X, heldBind.Y, 0);
+        heldBind = null;
+        heldMappedKey = null;
         client?.Dispose();
         client = null;
         active = null;
