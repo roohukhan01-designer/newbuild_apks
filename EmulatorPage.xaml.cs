@@ -174,10 +174,11 @@ public partial class EmulatorPage : UserControl
 
     static uint KeySym(Key key)
     {
-        if (key >= Key.A && key <= Key.Z) return (uint)('a' + (key - Key.A));
-        if (key >= Key.D0 && key <= Key.D9) return (uint)('0' + (key - Key.D0));
-        if (key >= Key.NumPad0 && key <= Key.NumPad9) return (uint)('0' + (key - Key.NumPad0));
-        if (key >= Key.F1 && key <= Key.F12) return (uint)(0xffbe + (key - Key.F1));
+        int k = (int)key;
+        if (k >= (int)Key.A && k <= (int)Key.Z) return (uint)('a' + k - (int)Key.A);
+        if (k >= (int)Key.D0 && k <= (int)Key.D9) return (uint)('0' + k - (int)Key.D0);
+        if (k >= (int)Key.NumPad0 && k <= (int)Key.NumPad9) return (uint)('0' + k - (int)Key.NumPad0);
+        if (k >= (int)Key.F1 && k <= (int)Key.F12) return (uint)(0xffbe + k - (int)Key.F1);
         return key switch
         {
             Key.Enter => 0xff0d, Key.Escape => 0xff1b, Key.Back => 0xff08,
