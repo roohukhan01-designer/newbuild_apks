@@ -16,7 +16,7 @@
           <StackPanel>
             <CheckBox x:Name="EnableBox" Content="Turn on key mapping" Click="Enable_Click" Margin="0,0,0,8"/>
             <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                       Text="Works when the emulator window is active. Each key press becomes a tap on the Android screen."/>
+                       Text="When the Android screen is focused, mapped keys press and hold a touch point, then release it when you release the key. One mapped touch can be held at a time."/>
           </StackPanel>
         </Border>
 
