@@ -19,7 +19,7 @@ public partial class EmulatorPage : UserControl
     {
         InitializeComponent();
         timer.Tick += (_, _) => RefreshInstances();
-        Loaded += (_, _) => { RefreshInstances(); timer.Start(); if (VmBox.SelectedItem is RunningVm selected) _ = ConnectTo(selected); };
+        Loaded += (_, _) => { RefreshInstances(); timer.Start(); if (client == null && VmBox.SelectedItem is RunningVm selected) _ = ConnectTo(selected); };
         Unloaded += (_, _) => { timer.Stop(); Disconnect(); };
     }
 
