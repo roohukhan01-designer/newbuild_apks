@@ -150,7 +150,7 @@ public partial class EmulatorPage : UserControl
     {
         var p = ScreenPoint(e);
         if (p == null || client == null) return;
-        byte buttons = (byte)((leftDown ? 1 : 0) | (rightDown ? 4 : 0));
+        byte buttons = (byte)(((leftDown || heldBind != null) ? 1 : 0) | (rightDown ? 4 : 0));
         _ = client.SendPointerAsync(p.Value.X, p.Value.Y, buttons);
     }
 
@@ -190,7 +190,7 @@ public partial class EmulatorPage : UserControl
 
     void Screen_MouseMove(object sender, MouseEventArgs e)
     {
-        if (leftDown || rightDown) SendPointer(e);
+        if ((leftDown || rightDown) && heldBind == null) SendPointer(e);
     }
 
     static uint KeySym(Key key)
@@ -226,7 +226,7 @@ public partial class EmulatorPage : UserControl
             {
                 heldBind = bind;
                 heldMappedKey = name;
-                _ = client.SendPointerAsync(bind.X, bind.Y, 1);
+                _ = client.SendPointerAsync(bind.X, bind.Y, (byte)(1 | (rightDown ? 4 : 0)));
             }
             e.Handled = true;
             return;
@@ -243,7 +243,7 @@ public partial class EmulatorPage : UserControl
         var name = key.ToString();
         if (heldBind != null && string.Equals(heldMappedKey, name, StringComparison.OrdinalIgnoreCase))
         {
-            if (client != null) _ = client.SendPointerAsync(heldBind.X, heldBind.Y, 0);
+            if (client != null) _ = client.SendPointerAsync(heldBind.X, heldBind.Y, (byte)((leftDown ? 1 : 0) | (rightDown ? 4 : 0)));
             heldBind = null;
             heldMappedKey = null;
             e.Handled = true;
