@@ -1,0 +1,48 @@
+<UserControl x:Class="LiteEmu.PerfPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <TextBlock Text="Performance" Style="{StaticResource H1}"/>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock x:Name="CpuText" DockPanel.Dock="Right" Text="0%"/>
+            <TextBlock Text="Emulator CPU"/>
+          </DockPanel>
+          <ProgressBar x:Name="CpuBar" Maximum="100" Margin="0,6,0,16"/>
+          <DockPanel>
+            <TextBlock x:Name="RamText" DockPanel.Dock="Right" Text="0 MB"/>
+            <TextBlock Text="Emulator RAM"/>
+          </DockPanel>
+          <ProgressBar x:Name="RamBar" Maximum="100" Margin="0,6,0,16"/>
+          <TextBlock Text="Running instances" Style="{StaticResource Lbl}"/>
+          <ListBox x:Name="VmList" MaxHeight="160"/>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Text="Make it faster" Style="{StaticResource H2}"/>
+          <WrapPanel>
+            <Button Content="⚡  Speed tweaks ON" Style="{StaticResource Accent}" Click="Tweak_Click"/>
+            <Button Content="Undo tweaks" Click="Undo_Click"/>
+            <Button Content="🧹  Close background apps" Click="KillBg_Click"/>
+          </WrapPanel>
+          <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,0,10"
+                     Text="Speed tweaks turn off Android animations and close background apps. It feels faster on weak PCs."/>
+          <CheckBox x:Name="BoostBox" Content="Give the emulator higher priority in Windows" Click="Boost_Click"/>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Text="Tips for weak PCs" Style="{StaticResource H2}"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="22"
+                     Text="• Use the Low-end preset (2 cores, 1.5 GB RAM).&#10;• Turn on Fast start, so Android opens in seconds.&#10;• Use a light Android image like Android-x86 9.0.&#10;• Keep virtualization ON in BIOS, and Windows Hypervisor Platform ON.&#10;• Close Chrome and other heavy apps while you play.&#10;• Use a smaller screen size (960 x 540) in instance settings."/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
