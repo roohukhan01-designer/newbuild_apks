@@ -10,6 +10,7 @@ public class RunningVm
     public Process Proc { get; set; } = null!;
     public Instance Inst { get; set; } = null!;
     public int MonPort { get; set; }
+    public int VncDisplay { get; set; }
     public bool InstallMode { get; set; }
     public bool Stopping { get; set; }
     public DateTime Started { get; set; } = DateTime.Now;
@@ -19,11 +20,12 @@ public static class Vm
 {
     public static readonly Dictionary<Instance, RunningVm> Running = new();
     static int nextMonPort = 14440;
+    static int nextVncDisplay = 90;
 
     public static bool IsRunning(Instance i) =>
         Running.TryGetValue(i, out var r) && !r.Proc.HasExited;
 
-    static string BuildArgs(Instance i, int mon, bool install, bool loadSnap)
+    static string BuildArgs(Instance i, int mon, int vncDisplay, bool install, bool loadSnap)
     {
         var c = Config.Current;
         var sb = new StringBuilder();
@@ -32,6 +34,7 @@ public static class Vm
         sb.Append($"-m {i.RamMb} -smp {i.Cpus} ");
         sb.Append($"-drive file=\"{i.DiskPath}\",if=virtio,cache=writeback ");
         sb.Append(c.Gpu == "virtio" ? "-device virtio-vga " : "-vga std ");
+        sb.Append($"-display none -vnc 127.0.0.1:{vncDisplay} ");
         sb.Append("-device qemu-xhci -device usb-tablet ");
         if (c.Sound)
             sb.Append("-audiodev dsound,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 ");
@@ -49,8 +52,10 @@ public static class Vm
         if (IsRunning(i)) { Log.Write("Already running."); return; }
         var c = Config.Current;
         var mon = nextMonPort++;
+        var vncDisplay = nextVncDisplay++;
+        if (vncDisplay > 180) { nextVncDisplay = 90; vncDisplay = nextVncDisplay++; }
         bool snap = !install && i.UseSnapshot && i.SnapshotReady;
-        var args = BuildArgs(i, mon, install, snap);
+        var args = BuildArgs(i, mon, vncDisplay, install, snap);
         Log.Write("Starting " + i.Name + (snap ? " (fast start from snapshot)" : "") + "...");
 
         var qemuDirectory = Path.GetDirectoryName(Path.GetFullPath(c.QemuPath));
@@ -63,7 +68,7 @@ public static class Vm
             CreateNoWindow = true
         };
         var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        var rv = new RunningVm { Proc = p, Inst = i, MonPort = mon, InstallMode = install };
+        var rv = new RunningVm { Proc = p, Inst = i, MonPort = mon, VncDisplay = vncDisplay, InstallMode = install };
         p.ErrorDataReceived += (_, e) =>
         {
             if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("qemu: " + e.Data);
