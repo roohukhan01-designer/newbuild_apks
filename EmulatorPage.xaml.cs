@@ -14,6 +14,7 @@ public partial class EmulatorPage : UserControl
     RunningVm? active;
     WriteableBitmap? bitmap;
     bool leftDown, rightDown;
+    DateTime nextReconnect = DateTime.MinValue;
     KeyBind? heldBind;
     string? heldMappedKey;
 
@@ -32,6 +33,9 @@ public partial class EmulatorPage : UserControl
         {
             try { return !v.Proc.HasExited; } catch { return false; }
         }).ToList();
+
+        if (client == null && VmBox.SelectedItem is RunningVm selectedVm && DateTime.Now >= nextReconnect)
+            _ = ConnectTo(selectedVm);
 
         if (running.Count != VmBox.Items.Count ||
             running.Where((v, i) => i >= VmBox.Items.Count || !ReferenceEquals(VmBox.Items[i], v)).Any())
@@ -71,6 +75,17 @@ public partial class EmulatorPage : UserControl
         StatusText.Text = "Connecting to QEMU VNC display…";
         var next = new VncClient();
         client = next;
+        next.Disconnected += reason => Dispatcher.BeginInvoke(() =>
+        {
+            if (!ReferenceEquals(client, next)) return;
+            StatusText.Text = "Display disconnected: " + reason;
+            EmptyText.Text = "Display connection lost. LiteEmu will retry automatically…";
+            EmptyText.Visibility = Visibility.Visible;
+            next.Dispose();
+            client = null;
+            active = null;
+            nextReconnect = DateTime.Now.AddSeconds(5);
+        });
         next.FramebufferUpdated += (w, h, pixels) => Dispatcher.BeginInvoke(() =>
         {
             if (!ReferenceEquals(client, next)) return;
@@ -100,6 +115,7 @@ public partial class EmulatorPage : UserControl
             next.Dispose();
             client = null;
             active = null;
+            nextReconnect = DateTime.Now.AddSeconds(5);
         }
     }
 
