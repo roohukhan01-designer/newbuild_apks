@@ -36,9 +36,9 @@ public partial class KeymapPage : UserControl
     void Add_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(KeyBox.Text) ||
-            !int.TryParse(XBox.Text, out var x) || !int.TryParse(YBox.Text, out var y))
+            !int.TryParse(XBox.Text, out var x) || !int.TryParse(YBox.Text, out var y) || x < 0 || y < 0 || x > 3840 || y > 2160)
         {
-            MessageBox.Show("Press a key, then set X and Y (click on the screenshot).");
+            MessageBox.Show("Press a key, then choose valid screen coordinates from the screenshot (X: 0–3840, Y: 0–2160).");
             return;
         }
         var name = KeyBox.Text;
