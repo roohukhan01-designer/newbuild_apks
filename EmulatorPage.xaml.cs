@@ -210,6 +210,12 @@ public partial class EmulatorPage : UserControl
             Key.LeftShift => 0xffe1, Key.RightShift => 0xffe2,
             Key.LeftCtrl => 0xffe3, Key.RightCtrl => 0xffe4,
             Key.LeftAlt => 0xffe9, Key.RightAlt => 0xffea,
+            Key.CapsLock => 0xffe5, Key.LeftWindows => 0xffeb, Key.RightWindows => 0xffec,
+            Key.PrintScreen => 0xff61, Key.Pause => 0xff13,
+            Key.OemComma => 0x2c, Key.OemPeriod => 0x2e, Key.OemMinus => 0x2d,
+            Key.OemPlus => 0x3d, Key.Oem1 => 0x3b, Key.Oem2 => 0x2f,
+            Key.Oem3 => 0x60, Key.Oem4 => 0x5b, Key.Oem5 => 0x5c,
+            Key.Oem6 => 0x5d, Key.Oem7 => 0x27, Key.Oem102 => 0x5c,
             _ => 0
         };
     }
