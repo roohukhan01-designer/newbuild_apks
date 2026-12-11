@@ -220,7 +220,7 @@ public partial class EmulatorPage : UserControl
         var name = key.ToString();
         var bind = Config.Current.Keys.FirstOrDefault(k =>
             string.Equals(k.Key, name, StringComparison.OrdinalIgnoreCase));
-        if (bind != null)
+        if (Config.Current.KeyMapEnabled && bind != null)
         {
             if (client != null && heldBind == null)
             {
@@ -250,7 +250,7 @@ public partial class EmulatorPage : UserControl
             return;
         }
 
-        bool mapped = Config.Current.Keys.Any(k =>
+        bool mapped = Config.Current.KeyMapEnabled && Config.Current.Keys.Any(k =>
             string.Equals(k.Key, name, StringComparison.OrdinalIgnoreCase));
         if (!mapped)
         {
