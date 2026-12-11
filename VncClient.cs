@@ -48,8 +48,18 @@ public sealed class VncClient : IDisposable
             throw new IOException("VNC security handshake failed.");
 
         await stream.WriteAsync(new byte[] { 1 }, linked.Token); // shared session
+        // ServerInit contains width, height, a 16-byte pixel format, then
+        // a 32-bit server-name length and that many name bytes.
         var init = new byte[24];
         await ReadExact(init, linked.Token);
+        var nameLengthBytes = new byte[4];
+        await ReadExact(nameLengthBytes, linked.Token);
+        uint nameLength = BinaryPrimitives.ReadUInt32BigEndian(nameLengthBytes);
+        if (nameLength > 1_048_576)
+            throw new IOException("QEMU returned an invalid VNC server name.");
+        if (nameLength > 0)
+            await ReadExact(new byte[(int)nameLength], linked.Token);
+
         width = BinaryPrimitives.ReadUInt16BigEndian(init.AsSpan(0, 2));
         height = BinaryPrimitives.ReadUInt16BigEndian(init.AsSpan(2, 2));
         if (width < 1 || height < 1 || width > 4096 || height > 4096)
