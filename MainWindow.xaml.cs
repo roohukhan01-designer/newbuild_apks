@@ -20,7 +20,6 @@ public partial class MainWindow : Window
         });
         Config.Load();
         Tools.AutoDetect();
-        KeyMap.Start();
         Closing += MainWindow_Closing;
         Go("home");
         Log.Write("LiteEmu is ready.");
