@@ -13,6 +13,7 @@ public class RunningVm
     public int VncDisplay { get; set; }
     public bool InstallMode { get; set; }
     public bool Stopping { get; set; }
+    public string BootStatus { get; set; } = "Starting QEMU";
     public DateTime Started { get; set; } = DateTime.Now;
 }
 
@@ -123,14 +124,29 @@ public static class Vm
         var serial = "127.0.0.1:" + i.AdbPort;
         if (!Adb.Ready) { Log.Write("ADB not set. Go to Settings and press Download ADB."); return; }
         Log.Write("Waiting for Android to start...");
+        bool adbWarningShown = false;
         for (int n = 0; n < 90; n++)
         {
             await Task.Delay(3000);
             try { if (rv.Proc.HasExited) return; } catch { return; }
+
+            if (!Adb.Ready)
+            {
+                rv.BootStatus = "Android starting · ADB not installed";
+                if (!adbWarningShown)
+                {
+                    Log.Write("ADB is not installed yet. Install it in Settings; boot monitoring will keep waiting.");
+                    adbWarningShown = true;
+                }
+                continue;
+            }
+
+            rv.BootStatus = "Android starting · waiting for ADB";
             await Adb.Run("connect " + serial, 10000);
             var b = await Adb.Run($"-s {serial} shell getprop sys.boot_completed", 10000);
             if (b.Trim() == "1")
             {
+                rv.BootStatus = "Android ready";
                 Log.Write("Android is ready. (" + serial + ")");
                 if (string.IsNullOrEmpty(Adb.Serial)) Adb.Serial = serial;
                 if (i.ApplyRes)
@@ -142,7 +158,8 @@ public static class Vm
                 return;
             }
         }
-        Log.Write("Android did not say ready. If it is on screen, turn on USB debugging in Android settings.");
+        rv.BootStatus = "Boot not confirmed · check Android/ADB logs";
+        Log.Write("Android did not report boot completion. Check the display and ADB connection.");
     }
 
     public static async Task Stop(Instance i)
