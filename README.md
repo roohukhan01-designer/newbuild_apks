@@ -1,45 +1,28 @@
 # LiteEmu
 
-A light Android emulator app for Windows (personal use).
-It uses QEMU as the engine. LiteEmu gives you the clean app on top.
+LiteEmu is a Windows desktop front end for running an Android-x86 virtual machine with QEMU. It is under active rebuild. A successful Windows build is not proof that Android boots or that a particular game is compatible.
 
-## Get the EXE (no coding)
+## Windows installer
 
-1. Make a new repository on GitHub.
-2. Upload ALL the files from this folder (keep the `.github` folder too).
-   - If `.github/workflows/build.yml` is missing after upload:
-     Add file > Create new file > name it `.github/workflows/build.yml`
-     and paste the content of that file.
-3. Open the **Actions** tab. Wait for "Build LiteEmu EXE" to finish (about 3 minutes).
-   If it does not start: click it, then **Run workflow**.
-4. Open the finished run. At the bottom, download **LiteEmu-exe**.
-5. Unzip it. You get `LiteEmu.exe`. Double click it.
+The GitHub Actions workflow produces two separate artifacts:
 
-## First time use
+- `LiteEmu-Windows-Installer`: a Windows setup wizard. It lets you choose the installation folder, creates Start Menu shortcuts, optionally creates a desktop shortcut, and registers an uninstaller.
+- `LiteEmu-portable-x64`: the portable application executable.
 
-1. Open **Settings**:
-   - Press **Install QEMU**, wait, then **Auto-detect**.
-   - Press **Download ADB**.
-   - Press **Enable Windows Hypervisor Platform**, then restart the PC.
-   - Press **Get Android-x86 (light)** and download an ISO. Choose it with Browse.
-2. Open **Instances**: pick **Low-end PC** if your PC is weak.
-3. Press **1 Create disk**, then **2 Install Android (ISO)**. Follow the steps shown.
-4. Force stop, then press **Start**.
-5. In Android: Settings > About > tap Build number 7 times > turn on USB debugging.
-6. Open **Apps and ADB**, press Refresh. Drag an APK into the window to install.
+Download the installer artifact from a completed successful GitHub Actions run, extract it, and run the setup executable. The installer requires 64-bit Windows and administrator approval to install under Program Files.
 
-## Features
+## Current engine requirements
 
-- Multiple instances, presets (Low-end / Balanced / High)
-- Fast start with snapshot (press Stop to save it)
-- APK install by drag and drop, app list, launch, uninstall, clear data
-- ADB devices, connect, screenshot, push file, shell command
-- Key mapping: keyboard key becomes a tap (pick the spot on a screenshot)
-- CPU and RAM panel, speed tweaks
+The current engine still requires external components:
 
-## Honest notes
+- QEMU for Windows (`qemu-system-x86_64.exe` and `qemu-img.exe`)
+- Android-x86 or another compatible x86 Android ISO, selected by the user
+- Android Platform Tools (ADB)
 
-- Some games block emulators.
-- Heavy 3D games will be slow on weak PCs (Android runs without a real GPU here).
-- Key mapping uses ADB taps, so there is a small delay. Fine for slow games, not for fast shooters.
-- Fast start (snapshot) is experimental. If it fails, LiteEmu starts normally by itself.
+The application does not yet bundle a licensed Android system image or a complete QEMU distribution. Do not assume that installing LiteEmu alone installs Android.
+
+## Current limitations
+
+This codebase is being rebuilt in stages. The existing Android setup flow still requires manual virtual-disk creation and Android installation. The current UI does not yet embed the Android display, and its ADB tap mapping is not equivalent to low-latency native gaming input. Some games may not run, especially those requiring unsupported graphics features or blocking virtual machines.
+
+Do not treat the current build as a finished gaming emulator. The release gate is successful installation, repeatable Android boot, working ADB/APK installation, and hands-on testing of supported games on Windows.
