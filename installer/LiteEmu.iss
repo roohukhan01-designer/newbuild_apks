@@ -12,9 +12,8 @@ DefaultDirName={autopf}\LiteEmu
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-OutputDir=installer-out
+OutputDir=..\installer-out
 OutputBaseFilename=LiteEmu-Setup-{#MyAppVersion}-x64
-SetupIconFile=assets\LiteEmu.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
@@ -27,7 +26,7 @@ Uninstallable=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\LiteEmu"; Filename: "{app}\{#MyAppExeName}"
