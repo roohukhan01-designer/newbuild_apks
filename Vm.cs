@@ -12,6 +12,7 @@ public class RunningVm
     public int MonPort { get; set; }
     public int VncDisplay { get; set; }
     public bool InstallMode { get; set; }
+    public bool UsedWHPX { get; set; }
     public bool Stopping { get; set; }
     public string BootStatus { get; set; } = "Starting QEMU";
     public DateTime Started { get; set; } = DateTime.Now;
@@ -69,7 +70,7 @@ public static class Vm
             CreateNoWindow = true
         };
         var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        var rv = new RunningVm { Proc = p, Inst = i, MonPort = mon, VncDisplay = vncDisplay, InstallMode = install };
+        var rv = new RunningVm { Proc = p, Inst = i, MonPort = mon, VncDisplay = vncDisplay, InstallMode = install, UsedWHPX = c.Accel != "tcg" };
         p.ErrorDataReceived += (_, e) =>
         {
             if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("qemu: " + e.Data);
@@ -108,7 +109,16 @@ public static class Vm
             try { if (rv.Proc.HasExited) exitCode = rv.Proc.ExitCode; } catch { }
             Log.Write(rv.Inst.Name + " stopped" +
                 (exitCode.HasValue ? " (QEMU exit code " + exitCode.Value + ")." : "."));
-            if (usedSnapshot && !rv.Stopping && (DateTime.Now - rv.Started).TotalSeconds < 20)
+            var runSeconds = (DateTime.Now - rv.Started).TotalSeconds;
+            if (rv.UsedWHPX && !rv.InstallMode && !rv.Stopping && runSeconds < 10)
+            {
+                Log.Write("QEMU stopped very early with WHPX enabled. Retrying once with the slower software accelerator (TCG) for compatibility.");
+                Config.Current.Accel = "tcg";
+                Config.Save();
+                Start(rv.Inst, false);
+                return;
+            }
+            if (usedSnapshot && !rv.Stopping && runSeconds < 20)
             {
                 Log.Write("Snapshot could not load. Starting normally...");
                 rv.Inst.SnapshotReady = false;
