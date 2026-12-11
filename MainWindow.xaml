@@ -1,0 +1,43 @@
+<Window x:Class="LiteEmu.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LiteEmu" Width="1120" Height="760" MinWidth="900" MinHeight="600"
+        Background="{StaticResource Bg}" FontFamily="Segoe UI" FontSize="13"
+        TextElement.Foreground="{StaticResource Text}"
+        WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="210"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <Border Background="{StaticResource Panel}" Padding="14">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="4,4,0,22">
+          <TextBlock Text="LiteEmu" FontSize="24" FontWeight="Bold"/>
+          <TextBlock Text="Light Android emulator" Foreground="{StaticResource Muted}" FontSize="11"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="v1.0  ·  personal use" Foreground="{StaticResource Muted}" FontSize="11" Margin="4,0,0,0"/>
+        <StackPanel>
+          <RadioButton Style="{StaticResource Nav}" Content="🖥   Instances" Tag="home" IsChecked="True" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource Nav}" Content="📦   Apps and ADB" Tag="apps" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource Nav}" Content="🎮   Key mapping" Tag="keys" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource Nav}" Content="📊   Performance" Tag="perf" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource Nav}" Content="⚙   Settings" Tag="settings" Checked="Nav_Checked"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <ContentControl x:Name="Host" Margin="24,20,24,10"/>
+      <Border Grid.Row="1" Background="{StaticResource Panel}" Padding="10">
+        <TextBox x:Name="LogBox" Height="105" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                 Foreground="#9FE3A8" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
