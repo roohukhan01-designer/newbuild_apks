@@ -20,6 +20,7 @@
         <TextBlock DockPanel.Dock="Bottom" Text="v1.0  ·  personal use" Foreground="{StaticResource Muted}" FontSize="11" Margin="4,0,0,0"/>
         <StackPanel>
           <RadioButton Style="{StaticResource Nav}" Content="🖥   Instances" Tag="home" IsChecked="True" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource Nav}" Content="📱   Android screen" Tag="emulator" Checked="Nav_Checked"/>
           <RadioButton Style="{StaticResource Nav}" Content="📦   Apps and ADB" Tag="apps" Checked="Nav_Checked"/>
           <RadioButton Style="{StaticResource Nav}" Content="🎮   Key mapping" Tag="keys" Checked="Nav_Checked"/>
           <RadioButton Style="{StaticResource Nav}" Content="📊   Performance" Tag="perf" Checked="Nav_Checked"/>
