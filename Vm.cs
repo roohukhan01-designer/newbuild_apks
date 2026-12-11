@@ -122,7 +122,6 @@ public static class Vm
     {
         var i = rv.Inst;
         var serial = "127.0.0.1:" + i.AdbPort;
-        if (!Adb.Ready) { Log.Write("ADB not set. Go to Settings and press Download ADB."); return; }
         Log.Write("Waiting for Android to start...");
         bool adbWarningShown = false;
         for (int n = 0; n < 90; n++)
