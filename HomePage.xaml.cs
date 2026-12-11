@@ -90,7 +90,8 @@ public partial class HomePage : UserControl
         if (i == null) { TitleText.Text = "No instance"; StatusText.Text = ""; return; }
         TitleText.Text = i.Name;
         bool run = Vm.IsRunning(i);
-        StatusText.Text = run ? "● Running" : "○ Stopped" + (i.UseSnapshot && i.SnapshotReady ? "     ·     fast start is ready" : "");
+        var runningVm = run && Vm.Running.TryGetValue(i, out var currentVm) ? currentVm : null;
+        StatusText.Text = run ? "● " + (runningVm?.BootStatus ?? "Running") : "○ Stopped" + (i.UseSnapshot && i.SnapshotReady ? "     ·     fast start is ready" : "");
         StartBtn.IsEnabled = !run;
         StopBtn.IsEnabled = run;
         DiskText.Text = "Disk: " + i.DiskPath + (File.Exists(i.DiskPath) ? "   (found)" : "   (not created yet)");
