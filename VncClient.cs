@@ -18,6 +18,7 @@ public sealed class VncClient : IDisposable
     bool disposed;
 
     public event Action<int, int, byte[]>? FramebufferUpdated;
+    public event Action<string>? Disconnected;
     public int Width => width;
     public int Height => height;
 
@@ -147,7 +148,11 @@ public sealed class VncClient : IDisposable
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            if (!token.IsCancellationRequested) Log.Write("VNC display stopped: " + ex.Message);
+            if (!token.IsCancellationRequested)
+            {
+                Log.Write("VNC display stopped: " + ex.Message);
+                Disconnected?.Invoke(ex.Message);
+            }
         }
     }
 
