@@ -45,6 +45,7 @@ public class KeyBind
 
 public class AppConfig
 {
+    public bool SetupCompleted { get; set; } = false;
     public string QemuPath { get; set; } = "";
     public string QemuImgPath { get; set; } = "";
     public string AdbPath { get; set; } = "";
