@@ -1,0 +1,214 @@
+using System.Diagnostics;
+using System.Net.Sockets;
+using System.Text;
+using System.Windows;
+
+namespace LiteEmu;
+
+public class RunningVm
+{
+    public Process Proc { get; set; } = null!;
+    public Instance Inst { get; set; } = null!;
+    public int MonPort { get; set; }
+    public bool InstallMode { get; set; }
+    public bool Stopping { get; set; }
+    public DateTime Started { get; set; } = DateTime.Now;
+}
+
+public static class Vm
+{
+    public static readonly Dictionary<Instance, RunningVm> Running = new();
+    static int nextMonPort = 14440;
+
+    public static bool IsRunning(Instance i) =>
+        Running.TryGetValue(i, out var r) && !r.Proc.HasExited;
+
+    static string BuildArgs(Instance i, int mon, bool install, bool loadSnap)
+    {
+        var c = Config.Current;
+        var sb = new StringBuilder();
+        sb.Append(c.Accel == "tcg" ? "-accel tcg,thread=multi " : "-accel whpx,kernel-irqchip=off ");
+        sb.Append("-cpu qemu64,+ssse3,+sse4.1,+sse4.2,+popcnt ");
+        sb.Append($"-m {i.RamMb} -smp {i.Cpus} ");
+        sb.Append($"-drive file=\"{i.DiskPath}\",if=virtio,cache=writeback ");
+        sb.Append(c.Gpu == "virtio" ? "-device virtio-vga " : "-vga std ");
+        sb.Append("-device qemu-xhci -device usb-tablet ");
+        if (c.Sound)
+            sb.Append("-audiodev dsound,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 ");
+        sb.Append($"-netdev user,id=n0,hostfwd=tcp:127.0.0.1:{i.AdbPort}-:5555 -device e1000,netdev=n0 ");
+        sb.Append($"-monitor tcp:127.0.0.1:{mon},server,nowait ");
+        sb.Append($"-name \"{i.Name}\" ");
+        if (install) sb.Append($"-cdrom \"{c.IsoPath}\" -boot d ");
+        else sb.Append("-boot c ");
+        if (loadSnap) sb.Append("-loadvm quick ");
+        return sb.ToString();
+    }
+
+    public static void Start(Instance i, bool install)
+    {
+        if (IsRunning(i)) { Log.Write("Already running."); return; }
+        var c = Config.Current;
+        var mon = nextMonPort++;
+        bool snap = !install && i.UseSnapshot && i.SnapshotReady;
+        var args = BuildArgs(i, mon, install, snap);
+        Log.Write("Starting " + i.Name + (snap ? " (fast start from snapshot)" : "") + "...");
+
+        var psi = new ProcessStartInfo(c.QemuPath, args)
+        {
+            UseShellExecute = false,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            CreateNoWindow = true
+        };
+        var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        var rv = new RunningVm { Proc = p, Inst = i, MonPort = mon, InstallMode = install };
+        p.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("qemu: " + e.Data);
+        };
+        p.OutputDataReceived += (_, _) => { };
+        p.Exited += (_, _) => OnExited(rv, snap);
+        try
+        {
+            p.Start();
+            p.BeginErrorReadLine();
+            p.BeginOutputReadLine();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Cannot start QEMU: " + ex.Message);
+            return;
+        }
+        Running[i] = rv;
+        if (c.BoostPriority)
+        {
+            try { p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
+        }
+        if (!install) _ = WaitForAndroid(rv);
+    }
+
+    static void OnExited(RunningVm rv, bool usedSnapshot)
+    {
+        Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            Running.Remove(rv.Inst);
+            Log.Write(rv.Inst.Name + " stopped.");
+            if (usedSnapshot && !rv.Stopping && (DateTime.Now - rv.Started).TotalSeconds < 20)
+            {
+                Log.Write("Snapshot could not load. Starting normally...");
+                rv.Inst.SnapshotReady = false;
+                Config.Save();
+                Start(rv.Inst, false);
+            }
+        });
+    }
+
+    static async Task WaitForAndroid(RunningVm rv)
+    {
+        var i = rv.Inst;
+        var serial = "127.0.0.1:" + i.AdbPort;
+        if (!Adb.Ready) { Log.Write("ADB not set. Go to Settings and press Download ADB."); return; }
+        Log.Write("Waiting for Android to start...");
+        for (int n = 0; n < 90; n++)
+        {
+            await Task.Delay(3000);
+            try { if (rv.Proc.HasExited) return; } catch { return; }
+            await Adb.Run("connect " + serial, 10000);
+            var b = await Adb.Run($"-s {serial} shell getprop sys.boot_completed", 10000);
+            if (b.Trim() == "1")
+            {
+                Log.Write("Android is ready. (" + serial + ")");
+                if (string.IsNullOrEmpty(Adb.Serial)) Adb.Serial = serial;
+                if (i.ApplyRes)
+                {
+                    await Adb.Run($"-s {serial} shell wm size {i.Width}x{i.Height}", 10000);
+                    await Adb.Run($"-s {serial} shell wm density {i.Density}", 10000);
+                    Log.Write($"Screen set to {i.Width}x{i.Height}, density {i.Density}.");
+                }
+                return;
+            }
+        }
+        Log.Write("Android did not say ready. If it is on screen, turn on USB debugging in Android settings.");
+    }
+
+    public static async Task Stop(Instance i)
+    {
+        if (!Running.TryGetValue(i, out var rv)) return;
+        try { if (rv.Proc.HasExited) return; } catch { return; }
+        rv.Stopping = true;
+        try
+        {
+            if (!rv.InstallMode && i.UseSnapshot)
+            {
+                Log.Write("Saving snapshot for fast start (please wait)...");
+                var r = await QemuCmd(rv.MonPort, "savevm quick", 120000);
+                if (r.Contains("rror"))
+                {
+                    i.SnapshotReady = false;
+                    Log.Write("Snapshot failed: " + r.Replace("\r", " ").Replace("\n", " ").Trim());
+                }
+                else
+                {
+                    i.SnapshotReady = true;
+                    Log.Write("Snapshot saved.");
+                }
+                Config.Save();
+            }
+            await QemuCmd(rv.MonPort, "quit", 5000);
+        }
+        catch (Exception ex) { Log.Write("Stop: " + ex.Message); }
+
+        try
+        {
+            using var cts = new CancellationTokenSource(8000);
+            await rv.Proc.WaitForExitAsync(cts.Token);
+        }
+        catch
+        {
+            try { rv.Proc.Kill(true); } catch { }
+        }
+    }
+
+    public static void Kill(Instance i)
+    {
+        if (!Running.TryGetValue(i, out var rv)) return;
+        rv.Stopping = true;
+        try { rv.Proc.Kill(true); } catch { }
+    }
+
+    public static async Task StopAll()
+    {
+        foreach (var rv in Running.Values.ToList()) await Stop(rv.Inst);
+    }
+
+    // ----- talk to the QEMU monitor -----
+    static async Task<string> QemuCmd(int port, string cmd, int timeoutMs)
+    {
+        using var c = new TcpClient();
+        await c.ConnectAsync("127.0.0.1", port);
+        var s = c.GetStream();
+        await ReadUntilPrompt(s, 5000);
+        var data = Encoding.ASCII.GetBytes(cmd + "\r\n");
+        await s.WriteAsync(data, 0, data.Length);
+        return await ReadUntilPrompt(s, timeoutMs);
+    }
+
+    static async Task<string> ReadUntilPrompt(NetworkStream s, int timeoutMs)
+    {
+        var sb = new StringBuilder();
+        var buf = new byte[4096];
+        using var cts = new CancellationTokenSource(timeoutMs);
+        try
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                int n = await s.ReadAsync(buf, 0, buf.Length, cts.Token);
+                if (n <= 0) break;
+                sb.Append(Encoding.ASCII.GetString(buf, 0, n));
+                if (sb.ToString().TrimEnd().EndsWith("(qemu)")) break;
+            }
+        }
+        catch { }
+        return sb.ToString();
+    }
+}
