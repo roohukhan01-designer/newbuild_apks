@@ -13,7 +13,7 @@
       </Grid.RowDefinitions>
       <StackPanel VerticalAlignment="Center">
         <TextBlock Text="LITE" Foreground="#E8EAF0" FontSize="15" FontWeight="SemiBold"
-                   HorizontalAlignment="Center" CharacterSpacing="260"/>
+                   HorizontalAlignment="Center"/>
         <TextBlock Text="EMU" Foreground="#4F8CFF" FontSize="38" FontWeight="Bold"
                    HorizontalAlignment="Center" Margin="0,2,0,0"/>
         <TextBlock Text="Android virtual machine for Windows" Foreground="#8B93A3"
