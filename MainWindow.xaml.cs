@@ -39,6 +39,7 @@ public partial class MainWindow : Window
             switch (key)
             {
                 case "home": page = new HomePage(); break;
+                case "emulator": page = new EmulatorPage(); break;
                 case "apps": page = new AppsPage(); break;
                 case "keys": page = new KeymapPage(); break;
                 case "perf": page = new PerfPage(); break;
