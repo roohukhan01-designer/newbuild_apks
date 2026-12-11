@@ -68,7 +68,10 @@ public static class Vm
         {
             if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("qemu: " + e.Data);
         };
-        p.OutputDataReceived += (_, _) => { };
+        p.OutputDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("qemu: " + e.Data);
+        };
         p.Exited += (_, _) => OnExited(rv, snap);
         try
         {
