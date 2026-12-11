@@ -7,6 +7,14 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Config.Load();
+        Tools.AutoDetect();
+        if (!Config.Current.SetupCompleted)
+        {
+            var setup = new SetupWizard();
+            setup.ShowDialog();
+        }
+
         var splash = new SplashWindow();
         splash.Show();
 
