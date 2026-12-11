@@ -14,6 +14,8 @@ public partial class EmulatorPage : UserControl
     RunningVm? active;
     WriteableBitmap? bitmap;
     bool leftDown, rightDown;
+    KeyBind? heldBind;
+    string? heldMappedKey;
 
     public EmulatorPage()
     {
@@ -195,21 +197,56 @@ public partial class EmulatorPage : UserControl
 
     void Screen_KeyDown(object sender, KeyEventArgs e)
     {
-        uint sym = KeySym(e.Key == Key.System ? e.SystemKey : e.Key);
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var name = key.ToString();
+        var bind = Config.Current.Keys.FirstOrDefault(k =>
+            string.Equals(k.Key, name, StringComparison.OrdinalIgnoreCase));
+        if (bind != null)
+        {
+            if (client != null && heldBind == null)
+            {
+                heldBind = bind;
+                heldMappedKey = name;
+                _ = client.SendPointerAsync(bind.X, bind.Y, 1);
+            }
+            e.Handled = true;
+            return;
+        }
+
+        uint sym = KeySym(key);
         if (sym != 0 && client != null) _ = client.SendKeyAsync(sym, true);
         e.Handled = true;
     }
 
     void Screen_KeyUp(object sender, KeyEventArgs e)
     {
-        uint sym = KeySym(e.Key == Key.System ? e.SystemKey : e.Key);
-        if (sym != 0 && client != null) _ = client.SendKeyAsync(sym, false);
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var name = key.ToString();
+        if (heldBind != null && string.Equals(heldMappedKey, name, StringComparison.OrdinalIgnoreCase))
+        {
+            if (client != null) _ = client.SendPointerAsync(heldBind.X, heldBind.Y, 0);
+            heldBind = null;
+            heldMappedKey = null;
+            e.Handled = true;
+            return;
+        }
+
+        bool mapped = Config.Current.Keys.Any(k =>
+            string.Equals(k.Key, name, StringComparison.OrdinalIgnoreCase));
+        if (!mapped)
+        {
+            uint sym = KeySym(key);
+            if (sym != 0 && client != null) _ = client.SendKeyAsync(sym, false);
+        }
         e.Handled = true;
     }
 
     void Screen_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (client == null) return;
+        if (heldBind != null) _ = client.SendPointerAsync(heldBind.X, heldBind.Y, 0);
+        heldBind = null;
+        heldMappedKey = null;
         foreach (var key in new[] { 0xffe1u, 0xffe2u, 0xffe3u, 0xffe4u, 0xffe9u, 0xffeau })
             _ = client.SendKeyAsync(key, false);
     }
