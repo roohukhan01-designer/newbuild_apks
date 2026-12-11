@@ -98,7 +98,10 @@ public static class Vm
         Application.Current?.Dispatcher.InvokeAsync(() =>
         {
             Running.Remove(rv.Inst);
-            Log.Write(rv.Inst.Name + " stopped.");
+            int? exitCode = null;
+            try { if (rv.Proc.HasExited) exitCode = rv.Proc.ExitCode; } catch { }
+            Log.Write(rv.Inst.Name + " stopped" +
+                (exitCode.HasValue ? " (QEMU exit code " + exitCode.Value + ")." : "."));
             if (usedSnapshot && !rv.Stopping && (DateTime.Now - rv.Started).TotalSeconds < 20)
             {
                 Log.Write("Snapshot could not load. Starting normally...");
