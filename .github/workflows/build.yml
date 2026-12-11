@@ -1,0 +1,37 @@
+name: Build LiteEmu EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish single-file Windows EXE
+        run: dotnet publish LiteEmu.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+
+      - name: Verify EXE
+        shell: pwsh
+        run: |
+          if (!(Test-Path "out/LiteEmu.exe")) { throw "LiteEmu.exe was not produced." }
+          Get-Item "out/LiteEmu.exe" | Select-Object Name,Length
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteEmu-exe
+          path: out/LiteEmu.exe
+          if-no-files-found: error
+          retention-days: 14
